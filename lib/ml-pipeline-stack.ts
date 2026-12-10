@@ -30,7 +30,7 @@ export class MlPipelineStack extends cdk.Stack {
     const artifacts = bucket('ArtifactBucket');
     const imageUri = new cdk.CfnParameter(this, 'XgboostImageUri', {
       type: 'String', description: 'Region-specific SageMaker XGBoost 3.0-5 algorithm container URI (resolve with SageMaker image_uris.retrieve)',
-      allowedPattern: '[0-9]+\\.dkr\\.ecr\\.[a-z0-9-]+\\.amazonaws\\.com(\\.cn)?/[^ ]+',
+      allowedPattern: '[0-9]+\.dkr\.ecr\.[a-z0-9-]+\.amazonaws\.com(\.cn)?/[^ ]+',
     });
     const group = new sm.CfnModelPackageGroup(this, 'ModelGroup', {
       modelPackageGroupName: `demand-forecast-${props.stage}`,
@@ -76,14 +76,14 @@ export class MlPipelineStack extends cdk.Stack {
     const smArn = (type: string, name: string) => this.formatArn({ service: 'sagemaker', resource: type,
       resourceName: name, arnFormat: cdk.ArnFormat.SLASH_RESOURCE_NAME });
     machineRole.addToPolicy(new iam.PolicyStatement({
-      actions: ['sagemaker:CreateTrainingJob', 'sagemaker:DescribeTrainingJob', 'sagemaker:StopTrainingJob'],
+      actions: ['sagemaker:CreateTrainingJob', 'sagemaker:DescribeTrainingJob', 'sagemaker:StopTrainingJob', 'sagemaker:AddTags'],
       resources: [smArn('training-job', 'ml-*')],
     }));
     machineRole.addToPolicy(new iam.PolicyStatement({
-      actions: ['sagemaker:CreateModel', 'sagemaker:DescribeModel'], resources: [smArn('model', 'ml-*')],
+      actions: ['sagemaker:CreateModel', 'sagemaker:DescribeModel', 'sagemaker:AddTags'], resources: [smArn('model', 'ml-*')],
     }));
     machineRole.addToPolicy(new iam.PolicyStatement({
-      actions: ['sagemaker:CreateTransformJob', 'sagemaker:DescribeTransformJob', 'sagemaker:StopTransformJob'],
+      actions: ['sagemaker:CreateTransformJob', 'sagemaker:DescribeTransformJob', 'sagemaker:StopTransformJob', 'sagemaker:AddTags'],
       resources: [smArn('transform-job', 'eval-*'), smArn('transform-job', 'batch-*')],
     }));
     machineRole.addToPolicy(new iam.PolicyStatement({
@@ -93,7 +93,7 @@ export class MlPipelineStack extends cdk.Stack {
     }));
     if (props.deployEndpoint) machineRole.addToPolicy(new iam.PolicyStatement({
       actions: ['sagemaker:CreateEndpointConfig', 'sagemaker:DescribeEndpointConfig',
-        'sagemaker:CreateEndpoint', 'sagemaker:DescribeEndpoint'],
+        'sagemaker:CreateEndpoint', 'sagemaker:DescribeEndpoint', 'sagemaker:AddTags'],
       resources: [smArn('endpoint-config', 'ml-*'), smArn('endpoint', 'ml-*')],
     }));
     const state = (name: string, resource: string, parameters: Record<string, unknown>, resultPath: string) =>
