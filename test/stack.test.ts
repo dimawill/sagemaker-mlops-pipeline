@@ -69,6 +69,11 @@ describe('demand forecasting MLOps', () => {
     const functions = JSON.stringify(synth().findResources('AWS::Lambda::Function'));
     expect(functions).toContain('"GROUP_NAME":"demand-forecast-dev"');
   });
+  it('lets the register function read the trained model artifact it registers', () => {
+    // Regression: CreateModelPackage failed with 'Access denied for bucket' because Register could only read runs/*.
+    const policies = JSON.stringify(synth().findResources('AWS::IAM::Policy'));
+    expect(policies).toMatch(/Register[^]*models\/\*/);
+  });
   it('only permits expensive captured endpoint flow with explicit compile-time flag', () => {
     const body = definition(synth(true));
     expect(body).toContain('sagemaker:createEndpointConfig');
