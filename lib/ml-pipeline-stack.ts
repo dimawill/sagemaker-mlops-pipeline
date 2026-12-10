@@ -65,6 +65,8 @@ export class MlPipelineStack extends cdk.Stack {
     artifacts.grantRead(evaluate, 'runs/*');
     artifacts.grantPut(evaluate, 'runs/*');
     artifacts.grantRead(register, 'runs/*');
+    // CreateModelPackage validates that the caller can read the model artifact, which lives under models/.
+    artifacts.grantRead(register, 'models/*');
     register.addToRolePolicy(new iam.PolicyStatement({ actions: ['sagemaker:CreateModelPackage'],
       // group.ref is the group's full ARN, not its name, so use the plain name when building ARNs.
       resources: [this.formatArn({ service: 'sagemaker', resource: 'model-package', resourceName: `${groupName}/*`,
