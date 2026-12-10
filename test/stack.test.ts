@@ -55,6 +55,11 @@ describe('demand forecasting MLOps', () => {
     template.hasParameter('XgboostImageUri', Match.objectLike({ Type: 'String' }));
   });
 
+  it('lets the workflow role tag SageMaker resources it creates', () => {
+    // SageMaker tags jobs/models on creation; without AddTags the first run fails with AccessDenied.
+    const policies = JSON.stringify(synth().findResources('AWS::IAM::Policy'));
+    expect(policies).toContain('sagemaker:AddTags');
+  });
   it('only permits expensive captured endpoint flow with explicit compile-time flag', () => {
     const body = definition(synth(true));
     expect(body).toContain('sagemaker:createEndpointConfig');
