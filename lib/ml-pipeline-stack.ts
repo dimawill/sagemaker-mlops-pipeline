@@ -39,7 +39,7 @@ export class MlPipelineStack extends cdk.Stack {
     const smRole = new iam.Role(this, 'SageMakerRole', { assumedBy: new iam.ServicePrincipal('sagemaker.amazonaws.com') });
     smRole.addToPolicy(new iam.PolicyStatement({ actions: ['s3:GetObject'], resources: [artifacts.arnForObjects('runs/*')] }));
     smRole.addToPolicy(new iam.PolicyStatement({ actions: ['s3:PutObject'], resources: [artifacts.arnForObjects('runs/*'), artifacts.arnForObjects('models/*')] }));
-    smRole.addToPolicy(new iam.PolicyStatement({ actions: ['s3:GetObject'], resources: [artifacts.arnForObjects('models/*')] }));
+    smRole addToPolicy(new iam.PolicyStatement({ actions: ['s3:GetObject'], resources: [artifacts.arnForObjects('models/*')] }));
     smRole.addToPolicy(new iam.PolicyStatement({ actions: ['s3:ListBucket'], resources: [artifacts.bucketArn],
       conditions: { StringLike: { 's3:prefix': ['runs/*', 'models/*'] } } }));
     smRole.addToPolicy(new iam.PolicyStatement({ actions: ['s3:GetBucketLocation'], resources: [artifacts.bucketArn] }));
@@ -79,8 +79,9 @@ export class MlPipelineStack extends cdk.Stack {
       actions: ['sagemaker:CreateTrainingJob', 'sagemaker:DescribeTrainingJob', 'sagemaker:StopTrainingJob', 'sagemaker:AddTags'],
       resources: [smArn('training-job', 'ml-*')],
     }));
-    machineRole.addToPolicy(new iam.PolicyStatement({actions: ['sagemaker:CreateModel', 'sagemaker:DescribeModel', 'sagemaker:AddTags'], resources: [smArn('model', 'ml-*')]}));
-
+    machineRole.addToPolicy(new iam.PolicyStatement({
+      actions: ['sagemaker:CreateModel', 'sagemaker:DescribeModel', 'sagemaker:AddTags'], resources: [smArn('model', 'ml-*')],
+    }));
     machineRole.addToPolicy(new iam.PolicyStatement({
       actions: ['sagemaker:CreateTransformJob', 'sagemaker:DescribeTransformJob', 'sagemaker:StopTransformJob', 'sagemaker:AddTags'],
       resources: [smArn('transform-job', 'eval-*'), smArn('transform-job', 'batch-*')],
