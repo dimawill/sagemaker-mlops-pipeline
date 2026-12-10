@@ -60,6 +60,15 @@ describe('demand forecasting MLOps', () => {
     const policies = JSON.stringify(synth().findResources('AWS::IAM::Policy'));
     expect(policies).toContain('sagemaker:AddTags');
   });
+  it('lets the register function create model packages in the demand-forecast group by name', () => {
+    // Regression: the permission once used the group's ARN where a name belongs, so it never matched.
+    const policies = JSON.stringify(synth().findResources('AWS::IAM::Policy'));
+    expect(policies).toContain('model-package/demand-forecast-dev/*');
+    expect(policies).toContain('model-package-group/demand-forecast-dev');
+    // The Lambda must be handed the group NAME (the API takes a name or ARN, but keep one consistent form).
+    const functions = JSON.stringify(synth().findResources('AWS::Lambda::Function'));
+    expect(functions).toContain('"GROUP_NAME":"demand-forecast-dev"');
+  });
   it('only permits expensive captured endpoint flow with explicit compile-time flag', () => {
     const body = definition(synth(true));
     expect(body).toContain('sagemaker:createEndpointConfig');
