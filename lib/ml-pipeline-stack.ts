@@ -32,8 +32,9 @@ export class MlPipelineStack extends cdk.Stack {
       type: 'String', description: 'Region-specific SageMaker XGBoost 3.0-5 algorithm container URI (resolve with SageMaker image_uris.retrieve)',
       allowedPattern: '[0-9]+\\.dkr\\.ecr\\.[a-z0-9-]+\\.amazonaws\\.com(\\.cn)?/[^ ]+',
     });
+    const groupName = `demand-forecast-${props.stage}`;
     const group = new sm.CfnModelPackageGroup(this, 'ModelGroup', {
-      modelPackageGroupName: `demand-forecast-${props.stage}`,
+      modelPackageGroupName: groupName,
       modelPackageGroupDescription: 'Gated synthetic-demand XGBoost model versions',
     });
     const smRole = new iam.Role(this, 'SageMakerRole', { assumedBy: new iam.ServicePrincipal('sagemaker.amazonaws.com') });
@@ -58,16 +59,18 @@ export class MlPipelineStack extends cdk.Stack {
     });
     const prep = fn('Preprocess', 'preprocess', { DATA_BUCKET: data.bucketName, ARTIFACT_BUCKET: artifacts.bucketName });
     const evaluate = fn('Evaluate', 'evaluate', { ARTIFACT_BUCKET: artifacts.bucketName, RMSE_THRESHOLD: '15' });
-    const register = fn('Register', 'registry', { GROUP_NAME: group.ref, IMAGE_URI: imageUri.valueAsString });
+    const register = fn('Register', 'registry', { GROUP_NAME: groupName, IMAGE_URI: imageUri.valueAsString });
     data.grantRead(prep, 'input/demand.csv');
     artifacts.grantPut(prep, 'runs/*');
     artifacts.grantRead(evaluate, 'runs/*');
     artifacts.grantPut(evaluate, 'runs/*');
     artifacts.grantRead(register, 'runs/*');
     register.addToRolePolicy(new iam.PolicyStatement({ actions: ['sagemaker:CreateModelPackage'],
-      resources: [this.formatArn({ service: 'sagemaker', resource: 'model-package', resourceName: `${group.ref}/*`,
+      // group.ref is the group's full ARN, not its name, so use the plain name when building ARNs.
+      resources: [this.formatArn({ service: 'sagemaker', resource: 'model-package', resourceName: `${groupName}/*`,
         arnFormat: cdk.ArnFormat.SLASH_RESOURCE_NAME }),
-      this.formatArn({ service: 'sagemaker', resource: 'model-package-group', resourceName: group.ref })] }));
+      this.formatArn({ service: 'sagemaker', resource: 'model-package-group', resourceName: groupName,
+        arnFormat: cdk.ArnFormat.SLASH_RESOURCE_NAME })] }));
 
     const machineRole = new iam.Role(this, 'OrchestratorRole', { assumedBy: new iam.ServicePrincipal('states.amazonaws.com') });
     for (const function_ of [prep, evaluate, register]) function_.grantInvoke(machineRole);
